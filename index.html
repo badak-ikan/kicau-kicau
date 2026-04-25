@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>kicau kicau</title>
+
+<style>
+    body {
+        text-align: center;
+        font-family: Arial;
+        background: #111;
+        color: white;
+    }
+
+    .container {
+        position: relative;
+        display: inline-block;
+    }
+
+    video#webcam {
+        width: 900px;
+        border-radius: 15px;
+    }
+
+    canvas {
+        display: none;
+    }
+
+    video#overlayVideo {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 200px;
+        border: 2px solid white;
+        display: none;
+        border-radius: 8px;
+    }
+</style>
+</head>
+
+<body>
+
+
+
+<div class="container">
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+
+    <!-- Ganti file ini dengan punyamu -->
+    <video id="overlayVideo" src="kicau-mania.mp4" loop muted></video>
+</div>
+
+<script>
+const webcam = document.getElementById("webcam");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const overlayVideo = document.getElementById("overlayVideo");
+
+let prevFrame = null;
+
+// =========================
+// MODE LOCK 🔥
+// =========================
+let isLocked = false; // kalau true → video tidak akan hilang
+
+// =========================
+// AKSES WEBCAM
+// =========================
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+    webcam.srcObject = stream;
+})
+.catch(err => {
+    alert("Webcam error: " + err);
+});
+
+// =========================
+// SAAT VIDEO SIAP
+// =========================
+webcam.addEventListener("loadeddata", () => {
+    canvas.width = webcam.videoWidth;
+    canvas.height = webcam.videoHeight;
+    detectMotion();
+});
+
+// =========================
+// DETEKSI GERAKAN
+// =========================
+function detectMotion() {
+
+    ctx.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+    let frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+    if (prevFrame && !isLocked) { // hanya deteksi kalau belum lock
+        let diff = 0;
+
+        for (let i = 0; i < frame.data.length; i += 4) {
+            diff += Math.abs(frame.data[i] - prevFrame.data[i]);
+        }
+
+        console.log("Diff:", diff);
+
+        // 🔥 Jika melampaui threshold → LOCK
+        if (diff > 3000000) {
+            isLocked = true;
+            triggerVideo(true);
+            console.log("TRIGGER AKTIF 🔥");
+        }
+    }
+
+    prevFrame = frame;
+
+    requestAnimationFrame(detectMotion);
+}
+
+
+function triggerVideo(active) {
+    if (active) {
+        overlayVideo.style.display = "block";
+
+        if (overlayVideo.paused) {
+            overlayVideo.play();
+        }
+    }
+}
+
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "r") {
+        isLocked = false;
+        overlayVideo.pause();
+        overlayVideo.style.display = "none";
+        console.log("RESET 🔄");
+    }
+});
+</script>
+
+</body>
+</html>
